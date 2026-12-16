@@ -1,0 +1,25 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+
+# Traefik ACME state (account key + certificate private keys)
+acme.json
+
+# Basic auth users file (password hashes)
+users
+
+# Runtime application data and databases
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and local backups
+logs/
+*.log
+*.bak
+
+# Editor / OS noise
+.DS_Store
+*.swp

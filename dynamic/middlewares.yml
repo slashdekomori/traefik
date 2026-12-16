@@ -1,0 +1,15 @@
+# Dynamic config: reloaded automatically
+http:
+  middlewares:
+    auth:
+      basicAuth:
+        usersFile: /etc/traefik/users
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        contentTypeNosniff: true
+        frameDeny: true
+    internal-only:
+      ipAllowList:
+        sourceRange:
+          - 10.0.0.0/23
