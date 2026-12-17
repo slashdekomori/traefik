@@ -4,7 +4,7 @@ Note for reproducing the Traefik stack on a fresh setup.
 
 Layout:
 
-- `compose.yaml` — infra stack: `traefik` + `cf-companion`
+- `compose.yaml` — infra stack: `traefik` + `herald`
 - `stacks/<app>/compose.yaml` — one stack per app, joined to the external `proxy` network
 - `dynamic/middlewares.yml` — shared file-provider middlewares
 
@@ -41,14 +41,14 @@ chmod 600 users
 
 - `acme.json` must be a `600` file before `docker compose up`; if missing, Docker creates a directory and Traefik fails.
 - `users` is the basic-auth file for the dashboard.
-- `traefik` uses `CF_TOKEN` as `CF_DNS_API_TOKEN` for DNS-01; `cf-companion` uses it for DNS records.
+- `traefik` uses `CF_TOKEN` as `CF_DNS_API_TOKEN` for DNS-01; `herald` uses it (via `herald.yml`) for DNS records.
 - Each app stack reads `DOMAIN` from its own `.env` (Compose only loads `.env` from the project directory).
 
 ### Cloudflare DNS
 
 - Create the apex record manually, DNS-only: `A <domain> <wan-ip>`.
 - Keep public subdomains DNS-only; Traefik serves the Let's Encrypt certificates directly.
-- `cf-companion` creates DNS-only CNAMEs for labelled routers (`traefik.<domain>`, `slashokane.<domain>`).
+- `herald` creates DNS-only CNAMEs pointing at `<domain>` for labelled routers (`traefik.<domain>`, `slashokane.<domain>`); apex is excluded.
 - Do not create a public DNS record for `slashokane.<domain>`.
 
 ### Start
@@ -61,4 +61,4 @@ docker compose -f stacks/slashokane/compose.yaml up -d
 ```
 
 - The `proxy` network is external to all stacks, so any stack can be brought down independently.
-- First start: `cf-companion` creates the public CNAMEs; Traefik solves DNS-01 and populates `acme.json`.
+- First start: `herald` creates the public CNAMEs; Traefik solves DNS-01 and populates `acme.json`.

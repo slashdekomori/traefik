@@ -21,20 +21,21 @@ services:
     environment:
       - CF_DNS_API_TOKEN=${CF_TOKEN}
 
-  cf-companion:
-    image: ghcr.io/tiredofit/docker-traefik-cloudflare-companion:latest
+  herald:
+    image: docker.io/nfrastack/herald:3.0.0
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./herald.yml:/config/herald.yml:ro
+      - herald-state:/var/lib/herald
     environment:
-      - TRAEFIK_VERSION=2
+      - HERALD_SETUP_TYPE=manual
+      - HERALD_USER=root
       - CF_TOKEN=${CF_TOKEN}
-      - TARGET_DOMAIN=${DOMAIN}
-      - DOMAIN1=${DOMAIN}
-      - DOMAIN1_ZONE_ID=${CF_ZONE_ID}
-      - DOMAIN1_PROXIED=FALSE
-    networks: [proxy]
 
 networks:
   proxy:
     external: true
+
+volumes:
+  herald-state:

@@ -1,0 +1,34 @@
+general:
+  log_level: info
+  log_timestamps: true
+
+inputs:
+  docker_local:
+    type: docker
+    api_url: unix:///var/run/docker.sock
+    expose_containers: true
+    process_existing: true
+    record_remove_on_stop: false
+
+outputs:
+  cloudflare_dns:
+    type: dns
+    provider: cloudflare
+    api_token: env://CF_TOKEN
+
+domains:
+  dekomori_cc:
+    name: dekomori.cc
+    profiles:
+      inputs: [docker_local]
+      outputs: [cloudflare_dns]
+    record:
+      type: CNAME
+      target: dekomori.cc
+      ttl: 1
+      update_existing: true
+      proxied: false
+    # Traefik routes the apex via Host(`dekomori.cc`); exclude it so Herald
+    # does not try to point a CNAME at itself.
+    exclude_subdomains:
+      - "@"
