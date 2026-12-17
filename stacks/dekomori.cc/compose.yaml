@@ -1,0 +1,14 @@
+services:
+  dekomori.cc:
+    image: ghcr.io/slashdekomori/dekomori.cc:latest
+    restart: unless-stopped
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.dekomori.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.dekomori.entrypoints=websecure
+      - traefik.http.routers.dekomori.middlewares=secure-headers@file
+
+networks:
+  proxy:
+    external: true

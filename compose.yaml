@@ -21,36 +21,6 @@ services:
     environment:
       - CF_DNS_API_TOKEN=${CF_TOKEN}
 
-  whoami:
-    image: traefik/whoami
-    restart: unless-stopped
-    networks: [proxy]
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.whoami.rule=Host(`whoami.${DOMAIN}`)
-      - traefik.http.routers.whoami.entrypoints=websecure
-      - traefik.http.routers.whoami.middlewares=secure-headers@file
-
-  dekomori.cc:
-    image: ghcr.io/slashdekomori/dekomori.cc:latest
-    restart: unless-stopped
-    networks: [proxy]
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.dekomori.rule=Host(`${DOMAIN}`)
-      - traefik.http.routers.dekomori.entrypoints=websecure
-      - traefik.http.routers.dekomori.middlewares=secure-headers@file
-
-  slashokane:
-    image: ghcr.io/slashdekomori/slashokane:latest
-    restart: unless-stopped
-    networks: [proxy]
-    environment:
-      CURRENCY: RUB
-      TZ: Europe/Moscow
-    volumes: ["./data:/data"]
-
-
   cf-companion:
     image: ghcr.io/tiredofit/docker-traefik-cloudflare-companion:latest
     restart: unless-stopped
@@ -67,4 +37,4 @@ services:
 
 networks:
   proxy:
-    name: proxy
+    external: true

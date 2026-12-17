@@ -2,6 +2,12 @@
 
 Note for reproducing the Traefik stack on a fresh setup.
 
+Layout:
+
+- `compose.yaml` — infra stack: `traefik` + `cf-companion`
+- `stacks/<app>/compose.yaml` — one stack per app, joined to the external `proxy` network
+- `dynamic/middlewares.yml` — shared file-provider middlewares
+
 ## Prerequisites
 
 - Docker Engine + Docker Compose v2
@@ -17,13 +23,17 @@ Note for reproducing the Traefik stack on a fresh setup.
 git clone <repo-url> traefik
 cd traefik
 install -m 600 /dev/null acme.json
-mkdir -p data
+mkdir -p stacks/slashokane/data
 
 cat > .env <<'EOF'
 DOMAIN=<domain>
 CF_TOKEN=<cloudflare-api-token>
 CF_ZONE_ID=<cloudflare-zone-id>
 EOF
+
+for app in dekomori.cc slashokane; do
+  cp "stacks/$app/.env.example" "stacks/$app/.env"
+done
 
 htpasswd -Bbn admin 'change-this-password' > users
 chmod 600 users
@@ -32,20 +42,23 @@ chmod 600 users
 - `acme.json` must be a `600` file before `docker compose up`; if missing, Docker creates a directory and Traefik fails.
 - `users` is the basic-auth file for the dashboard.
 - `traefik` uses `CF_TOKEN` as `CF_DNS_API_TOKEN` for DNS-01; `cf-companion` uses it for DNS records.
+- Each app stack reads `DOMAIN` from its own `.env` (Compose only loads `.env` from the project directory).
 
 ### Cloudflare DNS
 
 - Create the apex record manually, DNS-only: `A <domain> <wan-ip>`.
 - Keep public subdomains DNS-only; Traefik serves the Let's Encrypt certificates directly.
-- `cf-companion` creates DNS-only CNAMEs for `traefik.<domain>` and `whoami.<domain>`.
+- `cf-companion` creates DNS-only CNAMEs for labelled routers (`traefik.<domain>`, `slashokane.<domain>`).
 - Do not create a public DNS record for `slashokane.<domain>`.
 
 ### Start
 
 ```sh
+docker network create proxy
 docker compose up -d
-docker compose ps
-docker compose logs -f traefik cf-companion
+docker compose -f stacks/dekomori.cc/compose.yaml up -d
+docker compose -f stacks/slashokane/compose.yaml up -d
 ```
 
+- The `proxy` network is external to all stacks, so any stack can be brought down independently.
 - First start: `cf-companion` creates the public CNAMEs; Traefik solves DNS-01 and populates `acme.json`.

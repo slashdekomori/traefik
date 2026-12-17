@@ -1,0 +1,19 @@
+services:
+  slashokane:
+    image: ghcr.io/slashdekomori/slashokane:latest
+    restart: unless-stopped
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.slashokane.rule=Host(`slashokane.${DOMAIN}`)
+      - traefik.http.routers.slashokane.entrypoints=websecure
+      - traefik.http.routers.slashokane.middlewares=internal-only@file,secure-headers@file
+      - traefik.http.services.slashokane.loadbalancer.server.port=8080
+    environment:
+      CURRENCY: RUB
+      TZ: Europe/Moscow
+    volumes: ["./data:/data"]
+
+networks:
+  proxy:
+    external: true
