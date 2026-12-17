@@ -48,9 +48,8 @@ chmod 600 users
 
 - Create the apex record manually, DNS-only: `A <domain> <wan-ip>`.
 - Keep public subdomains DNS-only; Traefik serves the Let's Encrypt certificates directly.
-- `herald` creates DNS-only records for Traefik-labelled containers based on their `nfrastack.herald.target` label: a hostname (e.g. `<domain>`) gives a CNAME, an IPv4 gives an A record. Apex is excluded.
-- Internal services use `nfrastack.herald.target=${LAN_IP:-10.0.0.189}` (e.g. `slashokane.<domain>`).
-- Do not create a public DNS record for `slashokane.<domain>`.
+- `herald` creates DNS-only records for Traefik-labelled containers from their `nfrastack.herald.target` label: hostname → CNAME, IPv4 → A. Apex is excluded. Internal services use `nfrastack.herald.target=${LAN_IP:-10.0.0.189}` (e.g. `slashokane.<domain>`).
+- `herald.yml` is bind-mounted: after editing it, run `docker compose up -d --force-recreate herald`.
 
 ### Start
 
