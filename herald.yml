@@ -23,9 +23,9 @@ domains:
     profiles:
       inputs: [docker_local]
       outputs: [cloudflare_dns]
+    # Per-container `nfrastack.herald.target` labels set each record's target
+    # (domain-level target would override the labels).
     record:
-      type: CNAME
-      target: dekomori.cc
       ttl: 1
       update_existing: true
       proxied: false
