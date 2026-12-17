@@ -48,7 +48,8 @@ chmod 600 users
 
 - Create the apex record manually, DNS-only: `A <domain> <wan-ip>`.
 - Keep public subdomains DNS-only; Traefik serves the Let's Encrypt certificates directly.
-- `herald` creates DNS-only CNAMEs pointing at `<domain>` for labelled routers (`traefik.<domain>`, `slashokane.<domain>`); apex is excluded.
+- `herald` creates DNS-only CNAMEs pointing at `<domain>` for labelled routers (`traefik.<domain>`); apex is excluded.
+- Internal services add `nfrastack.herald.record.type=A` and `nfrastack.herald.target=${LAN_IP:-10.0.0.189}` labels to get an A record pointing at the LAN IP instead (e.g. `slashokane.<domain>`).
 - Do not create a public DNS record for `slashokane.<domain>`.
 
 ### Start

@@ -15,6 +15,7 @@ outputs:
     type: dns
     provider: cloudflare
     api_token: env://CF_TOKEN
+    allow_replace: true
 
 domains:
   dekomori_cc:
