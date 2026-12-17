@@ -27,7 +27,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./herald.yml:/config/herald.yml:ro
-      - herald-state:/var/lib/herald
+      - herald-state:/state
     environment:
       - HERALD_SETUP_TYPE=manual
       - HERALD_USER=root
