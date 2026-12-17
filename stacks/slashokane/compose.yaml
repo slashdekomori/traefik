@@ -9,6 +9,9 @@ services:
       - traefik.http.routers.slashokane.entrypoints=websecure
       - traefik.http.routers.slashokane.middlewares=internal-only@file,secure-headers@file
       - traefik.http.services.slashokane.loadbalancer.server.port=8080
+      # DNS: internal-only service, point straight at the LAN IP
+      - nfrastack.herald.record.type=A
+      - nfrastack.herald.target=10.0.0.189
     environment:
       CURRENCY: RUB
       TZ: Europe/Moscow
