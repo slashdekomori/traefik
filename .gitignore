@@ -24,3 +24,6 @@ logs/
 # Editor / OS noise
 .DS_Store
 *.swp
+
+# Local environment/deployment notes
+LOCAL.md
