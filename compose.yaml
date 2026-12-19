@@ -66,12 +66,10 @@ services:
       - traefik.enable=true
       - traefik.http.routers.wud.rule=Host(`wud.${DOMAIN}`)
       - traefik.http.routers.wud.entrypoints=websecure
-      - traefik.http.routers.wud.tls.certresolver=letsencrypt-tls
-      - traefik.http.routers.wud.middlewares=secure-headers@file
+      - traefik.http.routers.wud.middlewares=internal-only@file,secure-headers@file
       - traefik.http.services.wud.loadbalancer.server.port=3000
-      # Use an A record (not CNAME) so DNS-01 TXT records work under wud.<domain>
       - nfrastack.herald.record.type=A
-      - nfrastack.herald.target=${WAN_IP}
+      - nfrastack.herald.target=${LAN_IP:-10.0.0.189}
 
 networks:
   proxy:

@@ -37,8 +37,8 @@ certificatesResolvers:
         resolvers:
           - "1.1.1.1:53"
           - "8.8.8.8:53"
-  letsencrypt-tls:
-    acme:
-      email: dekomori@dekomori.cc
-      storage: /acme.json
-      tlsChallenge: {}
+        propagation:
+          # DNS queries from this host are intercepted/cached, so local TXT
+          # propagation checks return NXDOMAIN even though the record exists.
+          disableChecks: true
+          delayBeforeChecks: 20s
