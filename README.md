@@ -4,7 +4,7 @@ Note for reproducing the Traefik stack on a fresh setup.
 
 Layout:
 
-- `compose.yaml` — infra stack: `traefik` + `herald`
+- `compose.yaml` — infra stack: `traefik` + `herald` + `wud`
 - `stacks/<app>/compose.yaml` — one stack per app, joined to the external `proxy` network
 - `dynamic/middlewares.yml` — shared file-provider middlewares
 
@@ -29,6 +29,9 @@ cat > .env <<'EOF'
 DOMAIN=<domain>
 CF_TOKEN=<cloudflare-api-token>
 CF_ZONE_ID=<cloudflare-zone-id>
+WAN_IP=<wan-ip>
+WUD_ADMIN_PASSWORD=<strong-password>
+WUD_SESSION_SECRET=<at-least-32-random-characters>
 EOF
 
 for app in dekomori.cc slashokane; do
@@ -42,6 +45,7 @@ chmod 600 users
 - `acme.json` must be a `600` file before `docker compose up`; if missing, Docker creates a directory and Traefik fails.
 - `users` is the basic-auth file for the dashboard.
 - `traefik` uses `CF_TOKEN` as `CF_DNS_API_TOKEN` for DNS-01; `herald` uses it (via `herald.yml`) for DNS records.
+- `wud` uses `WUD_ADMIN_PASSWORD` for the local `admin` login and `WUD_SESSION_SECRET` to keep sessions valid across updates (`openssl rand -hex 16` / `openssl rand -hex 32`), plus `WAN_IP` for its public A record (CNAME would break `_acme-challenge` DNS-01 records).
 - Each app stack reads `DOMAIN` from its own `.env` (Compose only loads `.env` from the project directory).
 
 ### Cloudflare DNS
@@ -62,3 +66,17 @@ docker compose -f stacks/slashokane/compose.yaml up -d
 
 - The `proxy` network is external to all stacks, so any stack can be brought down independently.
 - First start: `herald` creates the public CNAMEs; Traefik solves DNS-01 and populates `acme.json`.
+
+### WUD auto-updates
+
+- WUD checks Compose-managed containers every 6 hours and auto-updates them via the Docker Compose trigger, rewriting the relevant `compose.yaml`, recreating services and pruning old images. Compose files are backed up as `*.back` first (ignored by git).
+- Rollback is enabled: if a replacement has a healthcheck it must become healthy within 5 minutes; otherwise it must stay up for 30s. On failure the whole Compose project is reverted. WUD can also self-update via its helper container.
+- WUD requires write access to `/var/run/docker.sock` and the whole `~/traefik` directory (mounted at `/stacks`), because it rewrites Compose files. That mount also exposes `.env`, `users` and `acme.json` to the container.
+- Dashboard: `https://wud.<domain>` (WUD login `admin` / `WUD_ADMIN_PASSWORD`; no Traefik basic auth layer since WUD enforces its own authentication).
+- To disable auto-updates temporarily, set `WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_AUTO=false` and recreate WUD; updates can then be triggered manually from the UI.
+- WUD route uses the `letsencrypt-tls` resolver because DNS-01 TXT checks for `_acme-challenge.wud.<domain>` fail from this host's DNS path; the existing `letsencrypt` DNS-01 resolver is unchanged.
+- Useful commands:
+  ```sh
+  docker compose -f ~/traefik/compose.yaml logs -f wud
+  docker compose -f ~/traefik/compose.yaml up -d --force-recreate wud
+  ```

@@ -19,6 +19,7 @@ services:
       - traefik.http.routers.dashboard.service=api@internal
       - traefik.http.routers.dashboard.middlewares=auth@file,secure-headers@file
       - nfrastack.herald.target=${DOMAIN}
+      - wud.watch.digest=true
     environment:
       - CF_DNS_API_TOKEN=${CF_TOKEN}
 
@@ -34,9 +35,48 @@ services:
       - HERALD_USER=root
       - CF_TOKEN=${CF_TOKEN}
 
+  wud:
+    image: getwud/wud:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Compose trigger needs write access to rewrite stack compose files
+      - ./:/stacks
+      - wud-store:/store
+    networks: [proxy]
+    environment:
+      - WUD_AUTH_ADMIN_USER=admin
+      - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD}
+      - WUD_AUTH_SESSION_SECRET=${WUD_SESSION_SECRET}
+      # Only watch containers managed by Docker Compose
+      - 'WUD_WATCHER_LOCAL_INCLUDE=label:^com\.docker\.compose'
+      - "WUD_WATCHER_LOCAL_CRON=0 */6 * * *"
+      # Watch floating tags (e.g. traefik:v3, wud:latest) by digest
+      - WUD_WATCHER_LOCAL_WATCHDIGESTDEFAULT=true
+      # Auto-update compose stacks via Docker Compose trigger
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_AUTO=true
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_BACKUP=true
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_PRUNE=true
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_ROLLBACK=true
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_ROLLBACKGRACE=30000
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_SELFUPDATE=true
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_PATHMAPPING_HOST=/home/dekomori/traefik
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_PATHMAPPING_CONTAINER=/stacks
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.wud.rule=Host(`wud.${DOMAIN}`)
+      - traefik.http.routers.wud.entrypoints=websecure
+      - traefik.http.routers.wud.tls.certresolver=letsencrypt-tls
+      - traefik.http.routers.wud.middlewares=secure-headers@file
+      - traefik.http.services.wud.loadbalancer.server.port=3000
+      # Use an A record (not CNAME) so DNS-01 TXT records work under wud.<domain>
+      - nfrastack.herald.record.type=A
+      - nfrastack.herald.target=${WAN_IP}
+
 networks:
   proxy:
     external: true
 
 volumes:
   herald-state:
+  wud-store:
